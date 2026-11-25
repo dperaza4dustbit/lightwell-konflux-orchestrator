@@ -49,6 +49,12 @@ spec:
       description: Pulp Stage npm registry URL (only when publish-to-pulp is true)
       type: string
       default: ""
+    - name: sbom-repository-url
+      description: >-
+        https URL stored as the CycloneDX purl repository_url qualifier.
+        Required; the orchestrator sets it per target (no pipeline default,
+        so a prod reuse cannot silently keep the stage URL).
+      type: string
     - name: lightwell-publish-version-override
       description: >-
         Passed to build as LIGHTWELL_SCRATCH_PUBLISH_VERSION, which entrypoints
@@ -148,6 +154,8 @@ spec:
           value: $(params.lightwell-publish-version-override)
         - name: LIGHTWELL_BUILD_INTENT
           value: $(params.lightwell-build-intent)
+        - name: SBOM_REPOSITORY_URL
+          value: $(params.sbom-repository-url)
       taskRef:
         resolver: bundles
         params:

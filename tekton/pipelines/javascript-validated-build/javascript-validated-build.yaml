@@ -58,13 +58,18 @@ spec:
       description: Pulp Stage npm registry URL (only when publish-to-pulp is true)
       type: string
       default: ""
+    - name: sbom-repository-url
+      description: >-
+        https URL stored as the CycloneDX purl repository_url qualifier.
+        Validated targets use the Lightwell npm content URL.
+      type: string
     - name: tl-npm-registry-url
       description: >-
         Read-only npm registry used by assess-npm-compliance for dependency
         closure (Lightwell validated Pulp content URL; prod by default,
         orchestrator overrides per --target)
       type: string
-      default: "https://packages.redhat.com/api/pulp-content/lightwell/javascript/validated"
+      default: "https://packages.redhat.com/lightwell/javascript/validated/"
     - name: pulp-read-secret-name
       description: >-
         Secret with Pulp read basic-auth for tl-npm-registry-url
@@ -174,6 +179,8 @@ spec:
           value: $(params.lightwell-publish-version-override)
         - name: LIGHTWELL_BUILD_INTENT
           value: $(params.lightwell-build-intent)
+        - name: SBOM_REPOSITORY_URL
+          value: $(params.sbom-repository-url)
       taskRef:
         resolver: bundles
         params:

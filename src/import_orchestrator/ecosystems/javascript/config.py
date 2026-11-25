@@ -24,9 +24,16 @@ NAMESPACE = "lightwell-javascript-tenant"
 PIPELINERUN_PREFIX = "javascript-validated-build-"
 REMEDIATED_PIPELINERUN_PREFIX = "javascript-remediated-build-"
 
-# Assess npm dependency-closure compliance against Lightwell validated Pulp.
+# Assess npm dependency-closure compliance against Lightwell validated Pulp
+# (API content path; clients may use either form for install).
 TL_NPM_REGISTRY_URL_PROD = "https://packages.redhat.com/api/pulp-content/lightwell/javascript/validated"
 TL_NPM_REGISTRY_URL_STAGE = "https://packages.redhat.com/api/pulp-content/lightwell-stage/javascript/validated"
+# CycloneDX purl repository_url uses the customer-facing distribution form
+# (trailing slash), matching Maven Lightwell purls — not the /api/pulp-content/
+# path used for assess installs.
+SBOM_REPOSITORY_URL_VALIDATED_PROD = "https://packages.redhat.com/lightwell/javascript/validated/"
+SBOM_REPOSITORY_URL_VALIDATED_STAGE = "https://packages.redhat.com/lightwell-stage/javascript/validated/"
+SBOM_REPOSITORY_URL_REMEDIATED_STAGE = "https://packages.redhat.com/lightwell-stage/javascript/remediated/"
 
 # Pipeline YAML relative to tekton/ (or TEKTON_PIPELINE_DIR).
 VALIDATED_PIPELINE_SUBPATH = Path("pipelines") / "javascript-validated-build" / "javascript-validated-build.yaml"
@@ -40,6 +47,7 @@ TARGET_CONFIGS: dict[str, dict] = {
         "component": "javascript-validated-stage-build",
         "service_account": "build-pipeline-javascript-validated-stage-build",
         "tl_npm_registry_url": TL_NPM_REGISTRY_URL_STAGE,
+        "sbom_repository_url": SBOM_REPOSITORY_URL_VALIDATED_STAGE,
         "skip_release": True,
         "allow_publish_version_suffix": True,
         "pipeline_subpath": VALIDATED_PIPELINE_SUBPATH,
@@ -51,6 +59,7 @@ TARGET_CONFIGS: dict[str, dict] = {
         "component": "javascript-validated-stage-build",
         "service_account": "build-pipeline-javascript-validated-stage-build",
         "tl_npm_registry_url": TL_NPM_REGISTRY_URL_STAGE,
+        "sbom_repository_url": SBOM_REPOSITORY_URL_VALIDATED_STAGE,
         "pipeline_subpath": VALIDATED_PIPELINE_SUBPATH,
         "pipelinerun_prefix": PIPELINERUN_PREFIX,
         "include_assess": True,
@@ -60,6 +69,7 @@ TARGET_CONFIGS: dict[str, dict] = {
         "component": "javascript-validated-build",
         "service_account": "build-pipeline-javascript-validated-build",
         "tl_npm_registry_url": TL_NPM_REGISTRY_URL_PROD,
+        "sbom_repository_url": SBOM_REPOSITORY_URL_VALIDATED_PROD,
         "pipeline_subpath": VALIDATED_PIPELINE_SUBPATH,
         "pipelinerun_prefix": PIPELINERUN_PREFIX,
         "include_assess": True,
@@ -72,6 +82,7 @@ TARGET_CONFIGS: dict[str, dict] = {
         "pipeline_subpath": REMEDIATED_PIPELINE_SUBPATH,
         "pipelinerun_prefix": REMEDIATED_PIPELINERUN_PREFIX,
         "include_assess": False,
+        "sbom_repository_url": SBOM_REPOSITORY_URL_REMEDIATED_STAGE,
     },
 }
 # No SCRATCH target until a dedicated scratch Application/Component/
@@ -90,15 +101,16 @@ DEFAULT_SOURCE_REVISION = "main"
 # against gitlab.cee.redhat.com (same secret name as the python ecosystem).
 GIT_AUTH_SECRET = "lightwell-builds-git-auth"
 
+
 DEFAULT_BUILDER_IMAGE = (
     "quay.io/light-factory/npm-builder:"
-    "31efab6b071fbcd98b77b92ead3bcbf95f7c1a54@"
-    "sha256:3adc8635181030088e268132faa35f0ca9684f61eb2bc9d59defb380ecc77bf8"
+    "e126c3198897a526fa21676149d25f5a3fb4c851@"
+    "sha256:d2edaf6c35f5cf5ceb97f6019c6a5b56134af1ff090d876fe19d58c8d5da23f1"
 )
 DEFAULT_TASK_BUILD_NPM_PACKAGE_BUNDLE = (
-    "quay.io/konflux-ci/tekton-catalog/task-build-npm-package:"
-    "0.1-1793720581@"
-    "sha256:57411609b4731f79af966ade016492cb44baceef4ca0e23a6a28d95b2188a6b7"
+    "quay.io/light-factory/tekton-catalog/task-build-npm-package:"
+    "0.1-1796292034@"
+    "sha256:80e9047e7762dbb4642f4fe66bb21241f5dd604f27dcece8ce9c70891c49e0a5"
 )
 DEFAULT_TASK_ASSESS_NPM_COMPLIANCE_BUNDLE = (
     "quay.io/konflux-ci/tekton-catalog/task-assess-npm-compliance:"
@@ -109,8 +121,37 @@ DEFAULT_TASK_ASSESS_NPM_COMPLIANCE_BUNDLE = (
 # Default assess registry matches DEFAULT_TARGET (VALIDATED / prod). Prefer the
 # per-target ``tl_npm_registry_url`` in TARGET_CONFIGS; CLI/env can still override.
 DEFAULT_TL_NPM_REGISTRY_URL = TL_NPM_REGISTRY_URL_PROD
+
 # Optional basic-auth Secret for gated TL registry reads (assess task mount).
 DEFAULT_PULP_READ_SECRET_NAME = "lightwell-pulp-read-secret"
+
+
+def resolve_sbom_repository_url(target: str, explicit: str | None = None) -> str:
+    """Return the CycloneDX ``repository_url`` for ``target``.
+
+    Uses the customer-facing ``packages.redhat.com/lightwell…`` form (with
+    trailing slash), not the ``/api/pulp-content/`` assess URL. An explicit
+    value overrides the target default.
+
+    Args:
+        target: Key in ``TARGET_CONFIGS``.
+        explicit: Caller override. Empty means unset.
+
+    Raises:
+        ValueError: ``target`` is unknown, or it has no URL and ``explicit`` is empty.
+    """
+    if explicit:
+        return explicit
+    cfg = TARGET_CONFIGS.get(target)
+    if cfg is None:
+        raise ValueError(f"unknown javascript target {target}")
+    configured = cfg.get("sbom_repository_url") or ""
+    if configured:
+        return str(configured)
+    raise ValueError(
+        f"target {target} has no SBOM repository_url; "
+        "pass --sbom-repository-url or set LIGHTWELL_JAVASCRIPT_SBOM_REPOSITORY_URL"
+    )
 
 
 def pipeline_definition_path(target: str | None = None) -> Path:
