@@ -51,7 +51,10 @@ COMMANDS = [
 
 class TestPublishVersionSuffixTargetGate:
     @pytest.mark.parametrize(("argv", "module", "delegate"), COMMANDS)
-    @pytest.mark.parametrize("target", ["VALIDATED", "VALIDATED_STAGE", "REMEDIATED_STAGE"])
+    @pytest.mark.parametrize(
+        "target",
+        ["VALIDATED", "VALIDATED_STAGE", "REMEDIATED_STAGE", "REMEDIATED_SCRATCH"],
+    )
     def test_rejected_outside_scratch(self, argv, module, delegate, target):
         args = make_parser().parse_args(
             ["javascript", argv[0], "--target", target, "--publish-version-suffix", "lwci.0", *argv[1:]]

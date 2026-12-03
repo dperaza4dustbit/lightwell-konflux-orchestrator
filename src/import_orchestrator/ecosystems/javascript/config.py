@@ -84,11 +84,20 @@ TARGET_CONFIGS: dict[str, dict] = {
         "include_assess": False,
         "sbom_repository_url": SBOM_REPOSITORY_URL_REMEDIATED_STAGE,
     },
+    # MR / proof builds for remediated recipes: same thin pipeline and stage
+    # app as REMEDIATED_STAGE, but skip Release. No publish-version-suffix —
+    # remediated manifests already carry the Lightwell publish identity.
+    "REMEDIATED_SCRATCH": {
+        "app": "javascript-remediated-stage",
+        "component": "javascript-remediated-stage-build",
+        "service_account": "build-pipeline-javascript-remediated-stage-build",
+        "pipeline_subpath": REMEDIATED_PIPELINE_SUBPATH,
+        "pipelinerun_prefix": REMEDIATED_PIPELINERUN_PREFIX,
+        "include_assess": False,
+        "sbom_repository_url": SBOM_REPOSITORY_URL_REMEDIATED_STAGE,
+        "skip_release": True,
+    },
 }
-# No SCRATCH target until a dedicated scratch Application/Component/
-# ImageRepository (and no releasing ReleasePlan) exists, matching
-# python-sdist SCRATCH. Reusing javascript-validated would still push
-# Snapshots to the validated Quay path and risk auto-release.
 DEFAULT_TARGET = "VALIDATED"
 
 IMAGE_REPO_BASE = "quay.io/redhat-user-workloads/lightwell-javascript-tenant"

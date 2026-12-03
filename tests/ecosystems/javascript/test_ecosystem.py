@@ -147,10 +147,46 @@ def test_build_pipelinerun_rejects_malformed_ref(tmp_path, monkeypatch):
 
 
 def test_validated_does_not_skip_release():
-    """VALIDATED waits on Release; no SCRATCH target until dedicated wiring exists."""
+    """Release targets wait on Release; scratch targets skip it."""
     assert JavaScriptEcosystem().target_skip_release("VALIDATED") is False
     assert JavaScriptEcosystem().target_skip_release("VALIDATED_STAGE") is False
     assert JavaScriptEcosystem().target_skip_release("REMEDIATED_STAGE") is False
+    assert JavaScriptEcosystem().target_skip_release("SCRATCH") is True
+    assert JavaScriptEcosystem().target_skip_release("REMEDIATED_SCRATCH") is True
+
+
+def test_build_pipelinerun_remediated_scratch_target(monkeypatch, tmp_path):
+    """REMEDIATED_SCRATCH mirrors REMEDIATED_STAGE but skips Release and keeps release intent."""
+    pipeline_file = (
+        tmp_path / "tekton" / "pipelines" / "javascript-remediated-build" / "javascript-remediated-build.yaml"
+    )
+    pipeline_file.parent.mkdir(parents=True)
+    pipeline_file.write_text("spec:\n  tasks: []\n")
+    monkeypatch.setenv("TEKTON_PIPELINE_DIR", str(tmp_path / "tekton"))
+    monkeypatch.delenv("LIGHTWELL_JAVASCRIPT_SBOM_REPOSITORY_URL", raising=False)
+
+    manifest = JavaScriptEcosystem().build_pipelinerun(
+        "bluebird==3.7.2",
+        argparse.Namespace(target="REMEDIATED_SCRATCH"),
+    )
+
+    labels = manifest["metadata"]["labels"]
+    assert labels["appstudio.openshift.io/application"] == "javascript-remediated-stage"
+    assert labels["appstudio.openshift.io/component"] == "javascript-remediated-stage-build"
+    assert labels["pipelines.openshift.io/runtime"] == "build-npm"
+    assert manifest["metadata"]["generateName"] == "javascript-remediated-build-"
+    assert manifest["spec"]["taskRunTemplate"]["serviceAccountName"] == (
+        "build-pipeline-javascript-remediated-stage-build"
+    )
+    params = {p["name"]: p["value"] for p in manifest["spec"]["params"]}
+    assert "task-assess-npm-compliance-bundle" not in params
+    assert "tl-npm-registry-url" not in params
+    assert params["lightwell-build-intent"] == "release"
+    assert params["lightwell-publish-version-override"] == ""
+    assert params["sbom-repository-url"] == config.SBOM_REPOSITORY_URL_REMEDIATED_STAGE
+    assert params["output-image"].endswith(
+        "/javascript-remediated-stage/javascript-remediated-stage-build:bluebird-3.7.2"
+    )
 
 
 def test_build_pipelinerun_remediated_stage_target(monkeypatch, tmp_path):

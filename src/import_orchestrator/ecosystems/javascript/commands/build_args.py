@@ -95,7 +95,8 @@ def add_build_args(parser: argparse.ArgumentParser) -> None:
         metavar="SUFFIX",
         help=(
             "Have the recipes publish <version>-SUFFIX instead of <version> (e.g. lwci.0), "
-            "to exercise re-versioning without editing the manifest. SCRATCH target only."
+            "to exercise re-versioning without editing the manifest. "
+            "Validated SCRATCH target only."
         ),
     )
 
