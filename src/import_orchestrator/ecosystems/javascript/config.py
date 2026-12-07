@@ -115,9 +115,9 @@ DEFAULT_TASK_BUILD_NPM_PACKAGE_BUNDLE = (
     "sha256:85511a78c65ace377ee0cb63409775d9ea5e8e091b554d447c0fdb2bf7ed9096"
 )
 DEFAULT_TASK_ASSESS_NPM_COMPLIANCE_BUNDLE = (
-    "quay.io/konflux-ci/tekton-catalog/task-assess-npm-compliance:"
-    "0.1-1793012461@"
-    "sha256:08786871676181177e136089f6420a11309971364e81b4c49dd7db193227d6a2"
+    "quay.io/light-factory/tekton-catalog/task-assess-npm-compliance:"
+    "0.1-1796670046@"
+    "sha256:85511a78c65ace377ee0cb63409775d9ea5e8e091b554d447c0fdb2bf7ed9096"
 )
 
 # Optional basic-auth Secret for gated TL registry reads (assess task mount).
