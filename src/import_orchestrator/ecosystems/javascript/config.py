@@ -111,8 +111,8 @@ DEFAULT_BUILDER_IMAGE = (
 )
 DEFAULT_TASK_BUILD_NPM_PACKAGE_BUNDLE = (
     "quay.io/light-factory/tekton-catalog/task-build-npm-package:"
-    "0.1-1796292034@"
-    "sha256:80e9047e7762dbb4642f4fe66bb21241f5dd604f27dcece8ce9c70891c49e0a5"
+    "0.1-1796637053@"
+    "sha256:7c6420d696e0832be5949d05c8d4af2fac7777457b9d2739ff678c4b7b949cf7"
 )
 DEFAULT_TASK_ASSESS_NPM_COMPLIANCE_BUNDLE = (
     "quay.io/konflux-ci/tekton-catalog/task-assess-npm-compliance:"
