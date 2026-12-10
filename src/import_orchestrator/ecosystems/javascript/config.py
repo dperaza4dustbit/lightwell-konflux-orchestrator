@@ -106,8 +106,8 @@ GIT_AUTH_SECRET = "lightwell-builds-git-auth"
 
 DEFAULT_BUILDER_IMAGE = (
     "quay.io/light-factory/npm-builder:"
-    "da3987c94945f387748f38743bb85f1651b63845@"
-    "sha256:436d72847226b21fdef1d8028984dcd826f7efc39b4ffe89a92cadb75c579041"
+    "fb38fd1d24369ae3ce5aac27af05e0a877a9b4fb@"
+    "sha256:d02f145b5214488a70810abdeacb465e3ba2bc7082f8bec7f66639ddd2536d19"
 )
 DEFAULT_TASK_BUILD_NPM_PACKAGE_BUNDLE = (
     "quay.io/light-factory/tekton-catalog/task-build-npm-package:"
