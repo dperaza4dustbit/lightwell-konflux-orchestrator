@@ -132,7 +132,7 @@ def run_orchestrate(args: argparse.Namespace, empty_db_warning: str) -> int:
         trigger = ImportTrigger(
             view=view,
             kube=kube,
-            build_pipelinerun=lambda ref: eco.build_pipelinerun(ref, args),
+            build_pipelinerun=lambda ref, **kwargs: eco.build_pipelinerun(ref, args, **kwargs),
             max_parallel=args.max_parallel,
             max_retries=args.max_retries,
         )

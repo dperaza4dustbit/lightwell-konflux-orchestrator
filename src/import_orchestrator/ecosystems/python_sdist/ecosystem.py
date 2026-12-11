@@ -35,7 +35,7 @@ class PythonSdistEcosystem(TargetedEcosystem[Target]):
     clusters = config.CLUSTERS
     target_env = "LIGHTWELL_PYTHON_SDIST_TARGET"
 
-    def build_pipelinerun(self, ref: str, args: argparse.Namespace) -> dict:
+    def build_pipelinerun(self, ref: str, args: argparse.Namespace, **_kwargs) -> dict:
         package, version = parse_ref(ref)
         target = getattr(args, "target", self.default_target)
         cfg = self.targets[target]

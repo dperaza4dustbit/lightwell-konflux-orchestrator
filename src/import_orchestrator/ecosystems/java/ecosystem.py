@@ -39,7 +39,7 @@ class JavaEcosystem(TargetedEcosystem[Target]):
     target_env = "LIGHTWELL_ARTIFACT_TYPE"
     target_option = "--artifact-type"
 
-    def build_pipelinerun(self, ref: str, args: argparse.Namespace) -> dict:
+    def build_pipelinerun(self, ref: str, args: argparse.Namespace, **_kwargs) -> dict:
         artifact_type = getattr(args, "artifact_type", self.default_target)
         cfg = self.targets[artifact_type]
 

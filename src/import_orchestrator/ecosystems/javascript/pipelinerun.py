@@ -75,6 +75,7 @@ def build_pipelinerun_manifest(
     service_account: str | None = None,
     include_assess: bool = True,
     build_intent: str = "release",
+    dead_letter_on_failure: bool = False,
 ) -> dict[str, Any]:
     """Build a javascript factory PipelineRun for one package/version.
 
@@ -92,6 +93,9 @@ def build_pipelinerun_manifest(
     ``build_intent`` is ``scratch`` only for the SCRATCH target.
     Any other intent is ``release``: the override step then fails, because a
     release is admitted by a ReleasePlanAdmission.
+
+    ``dead_letter_on_failure`` is set by the orchestrator on the final retry
+    attempt so npm-builder only enqueues dead-letter when a failure is terminal.
 
     When ``include_assess`` is False (remediated thin builds), assess-related
     params are omitted and the runtime label is ``build-npm``.
@@ -114,6 +118,10 @@ def build_pipelinerun_manifest(
         {"name": "task-build-npm-package-bundle", "value": task_build_npm_package_bundle},
         {"name": "lightwell-publish-version-override", "value": publish_version_override},
         {"name": "lightwell-build-intent", "value": build_intent},
+        {
+            "name": "dead-letter-on-failure",
+            "value": "true" if dead_letter_on_failure else "false",
+        },
         {"name": "sbom-repository-url", "value": sbom_repository_url},
     ]
     if include_assess:

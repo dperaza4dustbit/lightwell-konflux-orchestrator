@@ -106,18 +106,20 @@ GIT_AUTH_SECRET = "lightwell-builds-git-auth"
 
 DEFAULT_BUILDER_IMAGE = (
     "quay.io/light-factory/npm-builder:"
-    "fb38fd1d24369ae3ce5aac27af05e0a877a9b4fb@"
-    "sha256:d02f145b5214488a70810abdeacb465e3ba2bc7082f8bec7f66639ddd2536d19"
+    "36f1c1ea84bae5712e16faa1bcf96c6958a1caf6@"
+    "sha256:8741b32122f264860f76a2eb85f299168750cd3cdb86a8909e48c9e5fd15699d"
 )
+
 DEFAULT_TASK_BUILD_NPM_PACKAGE_BUNDLE = (
     "quay.io/light-factory/tekton-catalog/task-build-npm-package:"
-    "0.1-1796670050@"
-    "sha256:85511a78c65ace377ee0cb63409775d9ea5e8e091b554d447c0fdb2bf7ed9096"
+    "0.1-1797008123@"
+    "sha256:43ffb76420dc5d37f70de043a771cce6fa08fd99b4be09485d2b920bf99e09b4"
 )
+
 DEFAULT_TASK_ASSESS_NPM_COMPLIANCE_BUNDLE = (
     "quay.io/light-factory/tekton-catalog/task-assess-npm-compliance:"
-    "0.1-1796763392@"
-    "sha256:43ffb76420dc5d37f70de043a771cce6fa08fd99b4be09485d2b920bf99e09b4"
+    "0.1-1797008108@"
+    "sha256:ab8c512b130eb25e172b6f853cb6e6c051e6ce31353d68c480152ee909cf14a0"
 )
 
 # Optional basic-auth Secret for gated TL registry reads (assess task mount).

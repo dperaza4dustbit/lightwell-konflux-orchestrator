@@ -34,7 +34,7 @@ class PythonEcosystem(TargetedEcosystem[config.PythonTarget]):
     clusters = config.CLUSTERS
     target_env = "LIGHTWELL_PYTHON_TARGET"
 
-    def build_pipelinerun(self, ref: str, args: argparse.Namespace) -> dict:
+    def build_pipelinerun(self, ref: str, args: argparse.Namespace, **_kwargs) -> dict:
         package, version = parse_ref(ref)
         target = getattr(args, "target", self.default_target)
         builds_tag = getattr(args, "builds_tag", None)

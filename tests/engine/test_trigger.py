@@ -151,6 +151,25 @@ class TestTriggerNextBatch:
         assert intake.error_message is not None
         assert "connection refused" in intake.error_message
 
+    def test_passes_dead_letter_flag_only_on_final_attempt(
+        self, trigger: ImportTrigger, db: WorkflowDatabase, mock_build: MagicMock
+    ):
+        """First attempts keep dead_letter_on_failure false; the last sets true."""
+        # Fresh request: opening attempt 1 with max_retries=3 is not final.
+        _seed_request(db, "tag-first")
+        assert trigger.trigger_next_batch() == 1
+        assert mock_build.call_args.kwargs.get("dead_letter_on_failure") is False
+
+        # Leave attempt_count == max_retries (still retriable). Next open is final.
+        request = _seed_failed_intake(db, "tag-final")
+        for _ in range(trigger.max_retries - 1):
+            latest = db.create_attempt(require_id(request))
+            db.upsert_phase(require_id(latest), Phase.INTAKE, PhaseStatus.FAILED, error_message="boom")
+        assert db.attempt_count(require_id(request)) == trigger.max_retries
+        mock_build.reset_mock()
+        assert trigger.trigger_next_batch() >= 1
+        assert mock_build.call_args.kwargs.get("dead_letter_on_failure") is True
+
     def test_quota_deferral_records_no_phase(
         self, trigger: ImportTrigger, db: WorkflowDatabase, mock_kube: MagicMock, capsys
     ):
@@ -310,7 +329,7 @@ class TestTriggerNextBatch:
         bad = _seed_request(db, "bad-ref")
         good = _seed_request(db, "good-ref")
 
-        def build(ref: str) -> dict:
+        def build(ref: str, **_kwargs) -> dict:
             if ref == "bad-ref":
                 raise TriggerError("malformed ref")
             return {"kind": "PipelineRun"}

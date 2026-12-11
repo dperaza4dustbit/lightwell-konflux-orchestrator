@@ -44,12 +44,20 @@ class JavaScriptEcosystem(TargetedEcosystem[config.JavaScriptTarget]):
         target = getattr(args, "target", self.default_target)
         return self.targets[target].pipelinerun_prefix
 
-    def build_pipelinerun(self, ref: str, args: argparse.Namespace) -> dict:
+    def build_pipelinerun(
+        self,
+        ref: str,
+        args: argparse.Namespace,
+        *,
+        dead_letter_on_failure: bool = False,
+    ) -> dict:
         """Build a PipelineRun manifest for one ``package==version`` reference.
 
         The CycloneDX repository URL comes from ``--sbom-repository-url``
         (argparse already applies LIGHTWELL_JAVASCRIPT_SBOM_REPOSITORY_URL) or
         the target's configured npm / remediated content URL.
+
+        ``dead_letter_on_failure`` is set by ImportTrigger on the final retry.
         """
         package, version = parse_ref(ref)
         target = getattr(args, "target", self.default_target)
@@ -89,6 +97,7 @@ class JavaScriptEcosystem(TargetedEcosystem[config.JavaScriptTarget]):
             publish_version_suffix=getattr(args, "publish_version_suffix", None),
             include_assess=cfg.include_assess,
             build_intent="scratch" if cfg.skip_release and cfg.allow_publish_version_suffix else "release",
+            dead_letter_on_failure=dead_letter_on_failure,
         )
 
     def request_identity(self, ref: str, args: argparse.Namespace) -> dict[str, str]:

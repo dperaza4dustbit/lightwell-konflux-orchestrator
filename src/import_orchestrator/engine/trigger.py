@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import sys
 from collections.abc import Callable
+from typing import Any
 
 from import_orchestrator.clients.kube import KubeClient
 from import_orchestrator.constants import FINGERPRINT_LABEL
@@ -45,7 +46,7 @@ class ImportTrigger:
         self,
         view: RequestView,
         kube: KubeClient,
-        build_pipelinerun: Callable[[str], dict],
+        build_pipelinerun: Callable[..., dict[str, Any]],
         max_parallel: int,
         max_retries: int,
     ):
@@ -112,7 +113,14 @@ class ImportTrigger:
             return 0
 
         try:
-            manifest = self.build_pipelinerun(request.artifact)
+            # attempt_count includes this Attempt. Retriable while count <=
+            # max_retries, so the final attempt is when count > max_retries.
+            attempts = self.db.attempt_count(request.id)
+            dead_letter_on_failure = attempts > self.max_retries
+            manifest = self.build_pipelinerun(
+                request.artifact,
+                dead_letter_on_failure=dead_letter_on_failure,
+            )
             # Stamp the Request fingerprint so a later run can recognise this
             # PipelineRun (and, via the custom.appstudio.openshift.io/ prefix,
             # the Snapshot and integration-test PipelineRuns Konflux derives from
@@ -165,9 +173,12 @@ class ImportTrigger:
             reference_type=ClusterResource.PIPELINE_RUN,
             reference_id=pr_name,
         )
-        attempts = self.db.attempt_count(request.id)
         retry_indicator = f" (attempt {attempts})" if attempts > 1 else ""
-        print(f"  Triggered: {tag}{retry_indicator} (PipelineRun: {pr_name})", file=sys.stderr)
+        final_indicator = " [final]" if dead_letter_on_failure else ""
+        print(
+            f"  Triggered: {tag}{retry_indicator}{final_indicator} (PipelineRun: {pr_name})",
+            file=sys.stderr,
+        )
         return 1
 
     def _open_attempt(self, request_id: int) -> Attempt:
