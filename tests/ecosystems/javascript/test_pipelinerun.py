@@ -134,6 +134,12 @@ class TestBuildManifest:
         params = {p["name"]: p["value"] for p in _manifest()["spec"]["params"]}
         assert params["lightwell-publish-version-override"] == ""
         assert params["lightwell-build-intent"] == "release"
+        assert params["dead-letter-on-failure"] == "false"
+
+    def test_dead_letter_on_failure_final_attempt(self):
+        """Final-attempt flag becomes the dead-letter-on-failure Pipeline param."""
+        params = {p["name"]: p["value"] for p in _manifest(dead_letter_on_failure=True)["spec"]["params"]}
+        assert params["dead-letter-on-failure"] == "true"
 
     def test_publish_version_suffix_appended_to_version(self):
         """A suffix becomes a <version>-<suffix> publish version override."""

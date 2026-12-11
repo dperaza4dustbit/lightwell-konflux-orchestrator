@@ -93,6 +93,13 @@ spec:
         lightwell-publish-version-override. release fails that step.
       type: string
       default: "release"
+    - name: dead-letter-on-failure
+      description: >-
+        When "true", a failed release build enqueues the package to the
+        npm-onboarding-priority dead-letter lane. The orchestrator sets this
+        only on the final retry attempt.
+      type: string
+      default: "false"
     - name: npm-publish-secret-name
       type: string
       default: rhtl-pulp-npm-stage-credentials
@@ -179,6 +186,12 @@ spec:
           value: $(params.lightwell-publish-version-override)
         - name: LIGHTWELL_BUILD_INTENT
           value: $(params.lightwell-build-intent)
+        - name: DEAD_LETTER_ON_FAILURE
+          value: $(params.dead-letter-on-failure)
+        - name: TASK_BUILD_NPM_PACKAGE_BUNDLE
+          value: $(params.task-build-npm-package-bundle)
+        - name: TASK_ASSESS_NPM_COMPLIANCE_BUNDLE
+          value: $(params.task-assess-npm-compliance-bundle)
         - name: SBOM_REPOSITORY_URL
           value: $(params.sbom-repository-url)
       taskRef:

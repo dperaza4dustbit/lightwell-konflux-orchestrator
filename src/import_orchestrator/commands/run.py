@@ -158,7 +158,7 @@ def run_single(args: argparse.Namespace, ref: str) -> int:
             trigger = ImportTrigger(
                 view=view,
                 kube=kube,
-                build_pipelinerun=lambda r: eco.build_pipelinerun(r, args),
+                build_pipelinerun=lambda r, **kwargs: eco.build_pipelinerun(r, args, **kwargs),
                 max_parallel=1,
                 max_retries=args.max_retries,
             )
