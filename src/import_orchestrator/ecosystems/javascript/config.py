@@ -106,8 +106,8 @@ GIT_AUTH_SECRET = "lightwell-builds-git-auth"
 
 DEFAULT_BUILDER_IMAGE = (
     "quay.io/light-factory/npm-builder:"
-    "36f1c1ea84bae5712e16faa1bcf96c6958a1caf6@"
-    "sha256:8741b32122f264860f76a2eb85f299168750cd3cdb86a8909e48c9e5fd15699d"
+    "962429496a53e574da7a8c25bb98bdae97dbb165@"
+    "sha256:c3059797d464b8499e60a1e9bbdd5082e79a602f3155050e629bfa04cb5569e9"
 )
 
 DEFAULT_TASK_BUILD_NPM_PACKAGE_BUNDLE = (
@@ -122,8 +122,20 @@ DEFAULT_TASK_ASSESS_NPM_COMPLIANCE_BUNDLE = (
     "sha256:ab8c512b130eb25e172b6f853cb6e6c051e6ce31353d68c480152ee909cf14a0"
 )
 
-# Optional basic-auth Secret for gated TL registry reads (assess task mount).
+# Optional basic-auth Secret for gated TL registry reads (proxy + assess mounts).
 DEFAULT_PULP_READ_SECRET_NAME = "lightwell-pulp-read-secret"
+
+# basic-auth Secret (username=oauth2, password=token) for npm-onboarding-priority.
+# Write secret: validated release flush / dead-letter push.
+# Read-only secret: validated SCRATCH dry-run clone/fetch (no write token in the pod).
+# Remediated targets keep the dual-registry proxy but pass does-not-exist so no
+# priority token is mounted and enqueue is skipped.
+DEFAULT_PRIORITY_GIT_AUTH_SECRET_NAME = "lightwell-npm-onboarding-priority-git-auth"
+DEFAULT_PRIORITY_GIT_AUTH_SECRET_NAME_READONLY = "lightwell-npm-onboarding-priority-git-auth-readonly"
+PRIORITY_GIT_AUTH_SECRET_NAME_DISABLED = "does-not-exist"
+
+# Prefer Lightwell validated registry via npm-builder dual-registry proxy.
+DEFAULT_DUAL_REGISTRY_PROXY = "1"
 
 
 def pipeline_definition_path(pipeline_subpath: Path) -> Path:

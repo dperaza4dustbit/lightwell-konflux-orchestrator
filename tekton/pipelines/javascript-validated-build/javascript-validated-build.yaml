@@ -65,20 +65,34 @@ spec:
       type: string
     - name: tl-npm-registry-url
       description: >-
-        Read-only npm registry used by assess-npm-compliance for dependency
-        closure (Lightwell validated Pulp content URL; prod by default,
-        orchestrator overrides per --target)
+        Read-only Lightwell validated npm registry used by the dual-registry
+        proxy (prefer on install) and by assess-npm-compliance for dependency
+        closure. Prod API content path by default; orchestrator overrides per
+        --target.
       type: string
-      default: "https://packages.redhat.com/lightwell/javascript/validated/"
+      default: "https://packages.redhat.com/api/pulp-content/lightwell/javascript/validated"
     - name: pulp-read-secret-name
       description: >-
         Secret with Pulp read basic-auth for tl-npm-registry-url
-        (SERVICE_ACCOUNT_USERNAME/SERVICE_ACCOUNT_PASSWORD). Lightwell must
-        pass a real Secret name (default lightwell-pulp-read-secret). The
-        assess Task defaults to does-not-exist so Calunga/public-TL runs do
-        not mount credentials.
+        (SERVICE_ACCOUNT_USERNAME/SERVICE_ACCOUNT_PASSWORD). Mounted into
+        build (proxy) and assess. Lightwell must pass a real Secret name
+        (default lightwell-pulp-read-secret).
       type: string
       default: lightwell-pulp-read-secret
+    - name: dual-registry-proxy
+      description: >-
+        When "1", build prefers TL_NPM_REGISTRY_URL via the in-image dumb
+        dual-registry proxy for npm/yarn/pnpm installs.
+      type: string
+      default: "1"
+    - name: priority-git-auth-secret-name
+      description: >-
+        basic-auth Secret (username=oauth2, password=token) for
+        npm-onboarding-priority. Orchestrator passes the write secret on
+        release (flush / dead-letter push) and the read-only secret on
+        scratch-class targets (dry-run clone/fetch only).
+      type: string
+      default: lightwell-npm-onboarding-priority-git-auth
     - name: lightwell-publish-version-override
       description: >-
         When non-empty, build and assess rewrite recipe manifests to this
@@ -188,6 +202,14 @@ spec:
           value: $(params.lightwell-build-intent)
         - name: DEAD_LETTER_ON_FAILURE
           value: $(params.dead-letter-on-failure)
+        - name: DUAL_REGISTRY_PROXY
+          value: $(params.dual-registry-proxy)
+        - name: TL_NPM_REGISTRY_URL
+          value: $(params.tl-npm-registry-url)
+        - name: PULP_READ_SECRET_NAME
+          value: $(params.pulp-read-secret-name)
+        - name: PRIORITY_GIT_AUTH_SECRET_NAME
+          value: $(params.priority-git-auth-secret-name)
         - name: TASK_BUILD_NPM_PACKAGE_BUNDLE
           value: $(params.task-build-npm-package-bundle)
         - name: TASK_ASSESS_NPM_COMPLIANCE_BUNDLE
@@ -232,6 +254,8 @@ spec:
           value: $(params.tl-npm-registry-url)
         - name: PULP_READ_SECRET_NAME
           value: $(params.pulp-read-secret-name)
+        - name: PRIORITY_GIT_AUTH_SECRET_NAME
+          value: $(params.priority-git-auth-secret-name)
       taskRef:
         resolver: bundles
         params:

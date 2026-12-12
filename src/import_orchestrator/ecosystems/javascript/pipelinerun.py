@@ -71,6 +71,8 @@ def build_pipelinerun_manifest(
     tl_npm_registry_url: str = config.TL_NPM_REGISTRY_URL_PROD,
     sbom_repository_url: str = "",
     pulp_read_secret_name: str = config.DEFAULT_PULP_READ_SECRET_NAME,
+    priority_git_auth_secret_name: str = config.DEFAULT_PRIORITY_GIT_AUTH_SECRET_NAME,
+    dual_registry_proxy: str = config.DEFAULT_DUAL_REGISTRY_PROXY,
     git_auth_secret: str = config.GIT_AUTH_SECRET,
     publish_version_suffix: str | None = None,
     service_account: str | None = None,
@@ -98,13 +100,20 @@ def build_pipelinerun_manifest(
     ``dead_letter_on_failure`` is set by the orchestrator on the final retry
     attempt so npm-builder only enqueues dead-letter when a failure is terminal.
 
+    ``dual_registry_proxy``, ``tl_npm_registry_url``, and ``pulp_read_secret_name``
+    are always passed so the build task can prefer Lightwell for installs.
+    ``priority_git_auth_secret_name`` mounts the priority-repo token for
+    validated builds (write on release, read-only on SCRATCH dry-run). Remediations
+    pass ``does-not-exist`` so proxy stays on without enqueue.
+
     Stamps ``pipelinesascode.tekton.dev/event-type`` (default ``push``,
     overridable/disablable via ``config.KUEUE_EVENT_TYPE_ENV``) so the shared
     tekton-kueue webhook lands these PipelineRuns in the post-merge-build
     priority tier instead of konflux-default. See the note in config.py.
 
-    When ``include_assess`` is False (remediated thin builds), assess-related
-    params are omitted and the runtime label is ``build-npm``.
+    When ``include_assess`` is False (remediated thin builds), the assess bundle
+    param is omitted and the runtime label is ``build-npm``. Registry/proxy
+    params still apply to the build task.
 
     ``sbom_repository_url`` is the CycloneDX purl ``repository_url`` qualifier.
     It is required for every target, including thin remediations.
@@ -129,16 +138,16 @@ def build_pipelinerun_manifest(
             "value": "true" if dead_letter_on_failure else "false",
         },
         {"name": "sbom-repository-url", "value": sbom_repository_url},
+        {"name": "dual-registry-proxy", "value": dual_registry_proxy},
+        {"name": "tl-npm-registry-url", "value": tl_npm_registry_url},
+        {"name": "pulp-read-secret-name", "value": pulp_read_secret_name},
+        {"name": "priority-git-auth-secret-name", "value": priority_git_auth_secret_name},
     ]
     if include_assess:
         if not task_assess_npm_compliance_bundle:
             raise TriggerError("task_assess_npm_compliance_bundle is required when include_assess is True")
-        params.extend(
-            [
-                {"name": "task-assess-npm-compliance-bundle", "value": task_assess_npm_compliance_bundle},
-                {"name": "tl-npm-registry-url", "value": tl_npm_registry_url},
-                {"name": "pulp-read-secret-name", "value": pulp_read_secret_name},
-            ]
+        params.append(
+            {"name": "task-assess-npm-compliance-bundle", "value": task_assess_npm_compliance_bundle},
         )
 
     spec: dict[str, Any] = {

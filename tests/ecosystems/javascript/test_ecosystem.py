@@ -124,6 +124,7 @@ def test_build_pipelinerun_publish_version_suffix(monkeypatch, tmp_path):
     params = {p["name"]: p["value"] for p in manifest["spec"]["params"]}
     assert params["lightwell-publish-version-override"] == "3.7.2-lwci.0"
     assert params["lightwell-build-intent"] == "scratch"
+    assert params["priority-git-auth-secret-name"] == config.DEFAULT_PRIORITY_GIT_AUTH_SECRET_NAME_READONLY
 
 
 def test_build_pipelinerun_scoped_package(monkeypatch, tmp_path):
@@ -159,7 +160,7 @@ def test_validated_does_not_skip_release():
 
 
 def test_build_pipelinerun_remediated_scratch_target(monkeypatch, tmp_path):
-    """REMEDIATED_SCRATCH mirrors REMEDIATED_STAGE but skips Release and keeps release intent."""
+    """REMEDIATED_SCRATCH keeps proxy, skips Release, and mounts no priority token."""
     pipeline_file = (
         tmp_path / "tekton" / "pipelines" / "javascript-remediated-build" / "javascript-remediated-build.yaml"
     )
@@ -183,7 +184,11 @@ def test_build_pipelinerun_remediated_scratch_target(monkeypatch, tmp_path):
     )
     params = {p["name"]: p["value"] for p in manifest["spec"]["params"]}
     assert "task-assess-npm-compliance-bundle" not in params
-    assert "tl-npm-registry-url" not in params
+    assert params["tl-npm-registry-url"] == config.TL_NPM_REGISTRY_URL_PROD
+    assert params["pulp-read-secret-name"] == config.DEFAULT_PULP_READ_SECRET_NAME
+    assert params["dual-registry-proxy"] == config.DEFAULT_DUAL_REGISTRY_PROXY
+    assert params["priority-git-auth-secret-name"] == config.PRIORITY_GIT_AUTH_SECRET_NAME_DISABLED
+    assert params["dead-letter-on-failure"] == "false"
     assert params["lightwell-build-intent"] == "release"
     assert params["lightwell-publish-version-override"] == ""
     assert params["sbom-repository-url"] == config.SBOM_REPOSITORY_URL_REMEDIATED_STAGE
@@ -193,7 +198,7 @@ def test_build_pipelinerun_remediated_scratch_target(monkeypatch, tmp_path):
 
 
 def test_build_pipelinerun_remediated_stage_target(monkeypatch, tmp_path):
-    """REMEDIATED_STAGE uses the thin remediations pipeline and omits assess params."""
+    """REMEDIATED_STAGE uses the thin remediations pipeline and omits assess bundle."""
     pipeline_file = (
         tmp_path / "tekton" / "pipelines" / "javascript-remediated-build" / "javascript-remediated-build.yaml"
     )
@@ -219,8 +224,11 @@ def test_build_pipelinerun_remediated_stage_target(monkeypatch, tmp_path):
     )
     params = {p["name"]: p["value"] for p in manifest["spec"]["params"]}
     assert "task-assess-npm-compliance-bundle" not in params
-    assert "tl-npm-registry-url" not in params
-    assert "pulp-read-secret-name" not in params
+    assert params["tl-npm-registry-url"] == config.TL_NPM_REGISTRY_URL_PROD
+    assert params["pulp-read-secret-name"] == config.DEFAULT_PULP_READ_SECRET_NAME
+    assert params["dual-registry-proxy"] == "1"
+    assert params["priority-git-auth-secret-name"] == config.PRIORITY_GIT_AUTH_SECRET_NAME_DISABLED
+    assert params["dead-letter-on-failure"] == "false"
     assert params["lightwell-build-intent"] == "release"
     assert params["sbom-repository-url"] == "https://example.test/javascript/remediated"
     assert params["output-image"].endswith(

@@ -149,6 +149,8 @@ class TestBuildManifest:
         )
         assert params["sbom-repository-url"] == ("https://packages.redhat.com/lightwell/javascript/validated/")
         assert params["pulp-read-secret-name"] == "lightwell-pulp-read-secret"
+        assert params["dual-registry-proxy"] == "1"
+        assert params["priority-git-auth-secret-name"] == "lightwell-npm-onboarding-priority-git-auth"
 
     def test_no_publish_version_override_by_default(self):
         """Without a suffix the recipes publish manifest.version unchanged."""
@@ -214,8 +216,8 @@ class TestBuildManifest:
         with pytest.raises(TriggerError, match="sbom_repository_url"):
             _manifest(sbom_repository_url="")
 
-    def test_remediated_omits_assess_params(self):
-        """Thin remediations PipelineRuns omit assess registry params."""
+    def test_remediated_omits_assess_bundle_keeps_proxy_params(self):
+        """Thin remediations omit assess bundle but keep proxy/registry secrets."""
         manifest = _manifest(
             application="javascript-remediated-stage",
             component="javascript-remediated-stage-build",
@@ -225,7 +227,11 @@ class TestBuildManifest:
         )
         params = {p["name"]: p["value"] for p in manifest["spec"]["params"]}
         assert "task-assess-npm-compliance-bundle" not in params
-        assert "tl-npm-registry-url" not in params
-        assert "pulp-read-secret-name" not in params
+        assert params["tl-npm-registry-url"] == (
+            "https://packages.redhat.com/api/pulp-content/lightwell/javascript/validated"
+        )
+        assert params["pulp-read-secret-name"] == "lightwell-pulp-read-secret"
+        assert params["dual-registry-proxy"] == "1"
+        assert params["priority-git-auth-secret-name"] == "lightwell-npm-onboarding-priority-git-auth"
         assert params["sbom-repository-url"].endswith("/javascript/validated/")
         assert manifest["metadata"]["labels"]["pipelines.openshift.io/runtime"] == "build-npm"
