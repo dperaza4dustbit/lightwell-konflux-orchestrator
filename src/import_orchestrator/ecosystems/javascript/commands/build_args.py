@@ -63,7 +63,7 @@ def add_build_args(parser: argparse.ArgumentParser, ecosystem: JavaScriptEcosyst
         "--tl-npm-registry-url",
         default=os.environ.get("LIGHTWELL_JAVASCRIPT_TL_NPM_REGISTRY_URL") or None,
         help=(
-            "TL npm registry URL for assess-npm-compliance "
+            "TL npm registry URL for dual-registry proxy prefer + assess "
             "(default: from --target; or LIGHTWELL_JAVASCRIPT_TL_NPM_REGISTRY_URL)"
         ),
     )
@@ -72,8 +72,35 @@ def add_build_args(parser: argparse.ArgumentParser, ecosystem: JavaScriptEcosyst
         default=os.environ.get("LIGHTWELL_JAVASCRIPT_PULP_READ_SECRET_NAME") or None,
         help=(
             "K8s Secret name with Pulp read basic-auth for TL registry "
-            "(default: lightwell-pulp-read-secret when the target includes assess; "
+            f"(default: {config.DEFAULT_PULP_READ_SECRET_NAME}; "
             "or LIGHTWELL_JAVASCRIPT_PULP_READ_SECRET_NAME)"
+        ),
+    )
+    parser.add_argument(
+        "--priority-git-auth-secret-name",
+        default=os.environ.get("LIGHTWELL_JAVASCRIPT_PRIORITY_GIT_AUTH_SECRET_NAME") or None,
+        help=(
+            "K8s basic-auth Secret for npm-onboarding-priority (overrides write/RO "
+            f"defaults; release default: {config.DEFAULT_PRIORITY_GIT_AUTH_SECRET_NAME}; "
+            "or LIGHTWELL_JAVASCRIPT_PRIORITY_GIT_AUTH_SECRET_NAME)"
+        ),
+    )
+    parser.add_argument(
+        "--priority-git-auth-readonly-secret-name",
+        default=os.environ.get("LIGHTWELL_JAVASCRIPT_PRIORITY_GIT_AUTH_READONLY_SECRET_NAME") or None,
+        help=(
+            "K8s basic-auth Secret with read-only access for scratch-class dry-run "
+            f"(default: {config.DEFAULT_PRIORITY_GIT_AUTH_SECRET_NAME_READONLY}; "
+            "or LIGHTWELL_JAVASCRIPT_PRIORITY_GIT_AUTH_READONLY_SECRET_NAME)"
+        ),
+    )
+    parser.add_argument(
+        "--dual-registry-proxy",
+        default=os.environ.get("LIGHTWELL_JAVASCRIPT_DUAL_REGISTRY_PROXY") or None,
+        help=(
+            'Enable prefer-Lightwell install proxy on build ("1" or "0"; '
+            f"default: {config.DEFAULT_DUAL_REGISTRY_PROXY}; "
+            "or LIGHTWELL_JAVASCRIPT_DUAL_REGISTRY_PROXY)"
         ),
     )
     suffix_targets = ", ".join(
@@ -112,21 +139,11 @@ def check_build_args(args: argparse.Namespace) -> bool:
             file=sys.stderr,
         )
         return False
-    if not cfg.include_assess:
-        forbidden = [
-            flag
-            for flag, attr in (
-                ("--tl-npm-registry-url", "tl_npm_registry_url"),
-                ("--pulp-read-secret-name", "pulp_read_secret_name"),
-                ("--task-assess-npm-compliance-bundle", "task_assess_npm_compliance_bundle"),
-            )
-            if getattr(args, attr, None)
-        ]
-        if forbidden:
-            print(
-                f"ERROR: {', '.join(forbidden)} not allowed for target {target} "
-                "(that target omits assess; unset the flags/env or use a validated target)",
-                file=sys.stderr,
-            )
-            return False
+    if not cfg.include_assess and getattr(args, "task_assess_npm_compliance_bundle", None):
+        print(
+            f"ERROR: --task-assess-npm-compliance-bundle not allowed for target {target} "
+            "(that target omits assess; unset the flag/env or use a validated target)",
+            file=sys.stderr,
+        )
+        return False
     return True

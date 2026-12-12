@@ -80,21 +80,46 @@ class TestPublishVersionSuffixTargetGate:
         mock_delegate.assert_called_once()
 
 
-ASSESS_FLAGS = [
-    ("--tl-npm-registry-url", "https://example.test/javascript"),
-    ("--pulp-read-secret-name", "custom-pulp-read"),
-    ("--task-assess-npm-compliance-bundle", "quay.io/example/assess@sha256:abc"),
-]
-
-
 class TestAssessFlagsTargetGate:
     @pytest.mark.parametrize(("argv", "module", "delegate"), COMMANDS)
-    @pytest.mark.parametrize(("flag", "value"), ASSESS_FLAGS)
-    def test_rejected_for_remediated_stage(self, argv, module, delegate, flag, value):
-        args = make_parser().parse_args(["javascript", argv[0], "--target", "REMEDIATED_STAGE", flag, value, *argv[1:]])
+    def test_assess_bundle_rejected_for_remediated_stage(self, argv, module, delegate):
+        args = make_parser().parse_args(
+            [
+                "javascript",
+                argv[0],
+                "--target",
+                "REMEDIATED_STAGE",
+                "--task-assess-npm-compliance-bundle",
+                "quay.io/example/assess@sha256:abc",
+                *argv[1:],
+            ]
+        )
         with patch.object(module, delegate) as mock_delegate:
             assert args.func(args) == 2
         mock_delegate.assert_not_called()
+
+    @pytest.mark.parametrize(("argv", "module", "delegate"), COMMANDS)
+    def test_proxy_registry_flags_allowed_for_remediated(self, argv, module, delegate):
+        args = make_parser().parse_args(
+            [
+                "javascript",
+                argv[0],
+                "--target",
+                "REMEDIATED_STAGE",
+                "--tl-npm-registry-url",
+                "https://example.test/javascript",
+                "--pulp-read-secret-name",
+                "custom-pulp-read",
+                "--dual-registry-proxy",
+                "1",
+                "--priority-git-auth-secret-name",
+                "custom-priority",
+                *argv[1:],
+            ]
+        )
+        with patch.object(module, delegate, return_value=0) as mock_delegate:
+            assert args.func(args) == 0
+        mock_delegate.assert_called_once()
 
     @pytest.mark.parametrize(("argv", "module", "delegate"), COMMANDS)
     def test_allowed_for_validated(self, argv, module, delegate):

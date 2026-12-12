@@ -71,6 +71,20 @@ class JavaScriptEcosystem(TargetedEcosystem[config.JavaScriptTarget]):
         pipeline_spec = load_pipeline(config.pipeline_definition_path(cfg.pipeline_subpath))
         assess_bundle = getattr(args, "task_assess_npm_compliance_bundle", None)
         pulp_secret = getattr(args, "pulp_read_secret_name", None)
+        priority_secret = getattr(args, "priority_git_auth_secret_name", None)
+        priority_readonly = getattr(args, "priority_git_auth_readonly_secret_name", None)
+        dual_proxy = getattr(args, "dual_registry_proxy", None)
+        # Priority enqueue is validated-factory only. Remediations keep the proxy
+        # (pulp-read) but mount no priority token. Validated scratch uses RO;
+        # validated release uses write.
+        if priority_secret:
+            priority_git_auth = priority_secret
+        elif not cfg.include_assess:
+            priority_git_auth = config.PRIORITY_GIT_AUTH_SECRET_NAME_DISABLED
+        elif cfg.skip_release:
+            priority_git_auth = priority_readonly or config.DEFAULT_PRIORITY_GIT_AUTH_SECRET_NAME_READONLY
+        else:
+            priority_git_auth = config.DEFAULT_PRIORITY_GIT_AUTH_SECRET_NAME
         return build_pipelinerun_manifest(
             package=package,
             version=version,
@@ -93,11 +107,13 @@ class JavaScriptEcosystem(TargetedEcosystem[config.JavaScriptTarget]):
             sbom_repository_url=sbom_repository_url,
             tl_npm_registry_url=getattr(args, "tl_npm_registry_url", None) or cfg.tl_npm_registry_url,
             pulp_read_secret_name=(pulp_secret or config.DEFAULT_PULP_READ_SECRET_NAME),
+            priority_git_auth_secret_name=priority_git_auth,
+            dual_registry_proxy=(dual_proxy if dual_proxy is not None else config.DEFAULT_DUAL_REGISTRY_PROXY),
             git_auth_secret=getattr(args, "git_auth_secret", config.GIT_AUTH_SECRET),
             publish_version_suffix=getattr(args, "publish_version_suffix", None),
             include_assess=cfg.include_assess,
             build_intent="scratch" if cfg.skip_release and cfg.allow_publish_version_suffix else "release",
-            dead_letter_on_failure=dead_letter_on_failure,
+            dead_letter_on_failure=False if not cfg.include_assess else dead_letter_on_failure,
         )
 
     def request_identity(self, ref: str, args: argparse.Namespace) -> dict[str, str]:

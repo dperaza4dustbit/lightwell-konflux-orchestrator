@@ -55,6 +55,31 @@ spec:
         Required; the orchestrator sets it per target (no pipeline default,
         so a prod reuse cannot silently keep the stage URL).
       type: string
+    - name: tl-npm-registry-url
+      description: >-
+        Read-only Lightwell validated npm registry for the dual-registry
+        proxy prefer path during factory installs.
+      type: string
+      default: "https://packages.redhat.com/api/pulp-content/lightwell/javascript/validated"
+    - name: pulp-read-secret-name
+      description: >-
+        Secret with Pulp read basic-auth for tl-npm-registry-url
+        (SERVICE_ACCOUNT_USERNAME/SERVICE_ACCOUNT_PASSWORD).
+      type: string
+      default: lightwell-pulp-read-secret
+    - name: dual-registry-proxy
+      description: >-
+        When "1", build prefers TL_NPM_REGISTRY_URL via the in-image dumb
+        dual-registry proxy for npm/yarn/pnpm installs.
+      type: string
+      default: "1"
+    - name: priority-git-auth-secret-name
+      description: >-
+        Remediations keep dual-registry proxy but do not enqueue. Orchestrator
+        passes does-not-exist so no priority token is mounted (override only
+        for debugging).
+      type: string
+      default: does-not-exist
     - name: lightwell-publish-version-override
       description: >-
         Passed to build as LIGHTWELL_SCRATCH_PUBLISH_VERSION, which entrypoints
@@ -163,6 +188,14 @@ spec:
           value: $(params.lightwell-build-intent)
         - name: DEAD_LETTER_ON_FAILURE
           value: $(params.dead-letter-on-failure)
+        - name: DUAL_REGISTRY_PROXY
+          value: $(params.dual-registry-proxy)
+        - name: TL_NPM_REGISTRY_URL
+          value: $(params.tl-npm-registry-url)
+        - name: PULP_READ_SECRET_NAME
+          value: $(params.pulp-read-secret-name)
+        - name: PRIORITY_GIT_AUTH_SECRET_NAME
+          value: $(params.priority-git-auth-secret-name)
         - name: TASK_BUILD_NPM_PACKAGE_BUNDLE
           value: $(params.task-build-npm-package-bundle)
         - name: SBOM_REPOSITORY_URL
